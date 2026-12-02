@@ -51,6 +51,8 @@ Cheat sheet
       conda install -c conda-forge aubio
       # .deb (debian, ubuntu) [linux]
       sudo apt-get install python3-aubio python-aubio aubio-tools
+      # rpm (openSUSE) [linux]
+      sudo zypper install python3-aubio aubio-tools
       # brew [osx]
       brew install aubio --with-python
 
@@ -58,6 +60,8 @@ Cheat sheet
 
     # .deb (linux) WARNING: old version
     sudo apt-get install aubio-tools
+    # rpm (openSUSE) [linux]
+    sudo zypper install aubio-tools
 
     # python module
     ./setup.py install
