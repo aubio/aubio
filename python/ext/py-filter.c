@@ -99,6 +99,11 @@ Py_filter_init (Py_filter * self, PyObject * args, PyObject * kwds)
 {
   self->o = new_aubio_filter (self->order);
   if (self->o == NULL) {
+    // new_aubio_filter refuses orders above 512 and returns NULL when out
+    // of memory; raise instead of returning without an exception (gh-433)
+    if (PyErr_Occurred() == NULL)
+      PyErr_Format (PyExc_RuntimeError,
+          "failed creating digital_filter of order %d", self->order);
     return -1;
   }
   self->out = NULL;

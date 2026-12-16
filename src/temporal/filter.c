@@ -28,6 +28,10 @@
 #include "mathutils.h"
 #include "temporal/filter.h"
 
+/* typical orders are 3, 5 or 7: refuse orders that could only come from a
+ * bad argument before trying to allocate them (gh-433) */
+#define AUBIO_FILTER_MAX_ORDER 512
+
 struct _aubio_filter_t
 {
   uint_t order;
@@ -133,15 +137,26 @@ aubio_filter_do_reset (aubio_filter_t * f)
 aubio_filter_t *
 new_aubio_filter (uint_t order)
 {
-  aubio_filter_t *f = AUBIO_NEW (aubio_filter_t);
+  aubio_filter_t *f;
   if ((sint_t)order < 1) {
-    AUBIO_FREE(f);
+    return NULL;
+  }
+  if (order > AUBIO_FILTER_MAX_ORDER) {
+    AUBIO_ERR ("filter: order should be at most %d, got %d\n",
+        AUBIO_FILTER_MAX_ORDER, order);
+    return NULL;
+  }
+  f = AUBIO_NEW (aubio_filter_t);
+  if (f == NULL) {
     return NULL;
   }
   f->x = new_lvec (order);
   f->y = new_lvec (order);
   f->a = new_lvec (order);
   f->b = new_lvec (order);
+  if (!f->x || !f->y || !f->a || !f->b) {
+    goto beach;
+  }
   /* by default, samplerate is not set */
   f->samplerate = 0;
   f->order = order;
@@ -149,6 +164,14 @@ new_aubio_filter (uint_t order)
   f->a->data[0] = 1.;
   f->b->data[0] = 1.;
   return f;
+
+beach:
+  if (f->x) del_lvec (f->x);
+  if (f->y) del_lvec (f->y);
+  if (f->a) del_lvec (f->a);
+  if (f->b) del_lvec (f->b);
+  AUBIO_FREE (f);
+  return NULL;
 }
 
 void
