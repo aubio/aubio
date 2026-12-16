@@ -278,8 +278,9 @@ smpl_t fvec_quadratic_peak_pos (const fvec_t * x, uint_t p);
   by Julius O. Smith III
 
   \param x vector to get the magnitude of the interpolated peak position from
-  \param p index of the peak in vector `x`
-  \return magnitude of interpolated peak
+  \param p position of the peak in vector `x`, can be fractional
+  \return magnitude of interpolated peak, the nearest sample when `p` is
+  in the last sample's half, or 0 if `p` is outside `x`
 
 */
 smpl_t fvec_quadratic_peak_mag (fvec_t * x, smpl_t p);
