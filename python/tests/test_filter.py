@@ -13,6 +13,12 @@ class aubio_filter_test_case(TestCase):
         assert_equal (f.order, 5)
         f(fvec())
 
+    def test_order_too_large(self):
+        # refused before trying to allocate it (gh-433)
+        with self.assertRaises(RuntimeError):
+            digital_filter(512 * 1024 * 1024)
+        assert_equal (digital_filter(512).order, 512)
+
     def test_cweighting_error(self):
         f = digital_filter (2)
         self.assertRaises ( ValueError, f.set_c_weighting, 44100 )

@@ -11,6 +11,16 @@ int main (void)
 
   if (new_aubio_filter(0)) return 1;
 
+  // orders far above any useful filter are refused before allocating
+  // (gh-433), the largest accepted one is created
+  if (new_aubio_filter(513)) return 1;
+  if (new_aubio_filter(512 * 1024 * 1024)) return 1;
+  {
+    aubio_filter_t *big = new_aubio_filter(512);
+    if (!big || aubio_filter_get_order(big) != 512) return 1;
+    del_aubio_filter(big);
+  }
+
   if (aubio_filter_get_samplerate(o) != 44100) return 1;
 
   if (aubio_filter_set_c_weighting (o, -1) == 0) return 1;

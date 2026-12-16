@@ -155,9 +155,10 @@ void aubio_filter_do_reset (aubio_filter_t * f);
   This function creates a new ::aubio_filter_t object, given the order of the
   filter.
 
-  \param order order of the filter (number of coefficients)
+  \param order order of the filter (number of coefficients), from 1 to 512
 
-  \return the newly created filter object
+  \return the newly created filter object, or NULL if the order is out of
+  range or memory could not be allocated
 
 */
 aubio_filter_t *new_aubio_filter (uint_t order);
