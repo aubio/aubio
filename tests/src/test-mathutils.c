@@ -6,6 +6,7 @@ int test_next_power_of_two (void);
 int test_miditofreq (void);
 int test_freqtomidi (void);
 int test_aubio_window (void);
+int test_quadratic_peak_mag (void);
 
 int test_next_power_of_two (void)
 {
@@ -112,11 +113,43 @@ int test_aubio_window (void)
   return 0;
 }
 
+int test_quadratic_peak_mag (void)
+{
+  uint_t i;
+  fvec_t *x = new_fvec(10);
+  fvec_t *one = new_fvec(1);
+  for (i = 0; i < x->length; i++) {
+    x->data[i] = i + 1.;
+  }
+  one->data[0] = 3.;
+
+  // integer positions return the sample itself
+  assert(fvec_quadratic_peak_mag(x, 5.) == 6.);
+  assert(fvec_quadratic_peak_mag(x, 9.) == 10.);
+  // outside the vector
+  assert(fvec_quadratic_peak_mag(x, -1.) == 0.);
+  assert(fvec_quadratic_peak_mag(x, 10.) == 0.);
+  assert(fvec_quadratic_peak_mag(x, 11.) == 0.);
+  // near the end there is no right neighbour to interpolate with: these
+  // used to read x->data[10] and x->data[11]
+  assert(fvec_quadratic_peak_mag(x, 8.5) == 10.);
+  assert(fvec_quadratic_peak_mag(x, 8.75) == 10.);
+  assert(fvec_quadratic_peak_mag(x, 9.5) == 10.);
+  // a single sample: pos 0 used to read one->data[1] and one->data[2]
+  assert(fvec_quadratic_peak_mag(one, 0.) == 3.);
+  assert(fvec_quadratic_peak_mag(one, .5) == 3.);
+
+  del_fvec(x);
+  del_fvec(one);
+  return 0;
+}
+
 int main (void)
 {
   test_next_power_of_two();
   test_miditofreq();
   test_freqtomidi();
   test_aubio_window();
+  test_quadratic_peak_mag();
   return 0;
 }
