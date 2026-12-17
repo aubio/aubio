@@ -2,6 +2,7 @@
 #include "utils_tests.h"
 
 int test_wrong_params(void);
+int test_small_step(uint_t win_size, uint_t hop_size, uint_t samplerate);
 
 int main (int argc, char **argv)
 {
@@ -101,6 +102,9 @@ int test_wrong_params(void)
 
   del_aubio_tempo(t);
 
+  // hop = window at a low samplerate: a step of a few detection frames
+  if (test_small_step(4096, 4096, 8000)) return 1;
+
   t = new_aubio_tempo("default", win_size, hop_size, samplerate);
   if (!t) return 1;
 
@@ -123,4 +127,33 @@ int test_wrong_params(void)
   del_fvec(out);
 
   return run_on_default_source(main);
+}
+
+// clicks four times a second over a sawtooth, 200 hops. With the beat period
+// floor scaled by the frame rate, more beats can fall in one step than the
+// step-long beat output holds; they used to be written past its end
+// (heap-buffer-overflow under AddressSanitizer)
+int test_small_step(uint_t win_size, uint_t hop_size, uint_t samplerate)
+{
+  uint_t i, j, n = 0, beats = 0;
+  uint_t click = samplerate / 4;
+  aubio_tempo_t *t = new_aubio_tempo("default", win_size, hop_size,
+      samplerate);
+  fvec_t *in = new_fvec(hop_size);
+  fvec_t *out = new_fvec(1);
+  if (!t || !in || !out) return 1;
+  for (i = 0; i < 200; i++) {
+    for (j = 0; j < hop_size; j++, n++) {
+      in->data[j] = (smpl_t)(0.3 * ((n % 36) / 18. - 1.));
+      if (n % click == 0) in->data[j] += (smpl_t)0.9;
+    }
+    aubio_tempo_do(t, in, out);
+    if (out->data[0] != 0) beats++;
+  }
+  PRINT_MSG("tempo(%d, %d, %d): %d beats, %.2f bpm\n", win_size, hop_size,
+      samplerate, beats, aubio_tempo_get_bpm(t));
+  del_aubio_tempo(t);
+  del_fvec(in);
+  del_fvec(out);
+  return 0;
 }

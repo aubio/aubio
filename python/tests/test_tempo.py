@@ -128,5 +128,19 @@ class aubio_tempo_samplerates(TestCase):
     def test_44100_unchanged(self):
         self.assert_tracks(44100, 512, 1024)
 
+    def test_hop_equals_window_low_rate(self):
+        """ at 8000/4096/4096 the scaled ceiling lets more beats fall in one
+        step than the beat output holds; they were written past its end
+        (heap-buffer-overflow under AddressSanitizer) """
+        samplerate, hop_size = 8000, 4096
+        o = tempo("default", hop_size, hop_size, samplerate)
+        n = 200 * hop_size
+        signal = click_train(120., samplerate, seconds=n / samplerate)
+        signal += .1 * np.sin(2 * np.pi * 440. * np.arange(n) / samplerate)
+        signal = signal.astype(float_type)
+        for i in range(0, n, hop_size):
+            o(signal[i:i + hop_size])
+        assert o.get_bpm() >= 0
+
 if __name__ == '__main__':
     main()

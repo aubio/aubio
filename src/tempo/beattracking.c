@@ -249,17 +249,26 @@ aubio_beattracking_do (aubio_beattracking_t * bt, const fvec_t * dfframe,
     beat += bp;
   }
 
+  /* output holds the count and at most output->length - 1 beats: with a
+   * small step (a few detection frames, as when the hop is large compared
+   * to the samplerate) and a short period, more beats fall in one step
+   * than it has room for. Keep counting them, for lastbeat, but store only
+   * those that fit. */
   if (beat >= 0) {
     //AUBIO_DBG ("beat: %d, %f, %f\n", i, bp, beat);
-    output->data[i] = beat;
-    i++;
+    if (i < output->length) {
+      output->data[i] = beat;
+      i++;
+    }
   }
 
   while (beat + bp <= step) {
     beat += bp;
     //AUBIO_DBG ("beat: %d, %f, %f\n", i, bp, beat);
-    output->data[i] = beat;
-    i++;
+    if (i < output->length) {
+      output->data[i] = beat;
+      i++;
+    }
   }
 
   bt->lastbeat = beat;
